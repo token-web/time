@@ -1,0 +1,6 @@
+{
+  "name": "ClassClock & ExamTimer",
+  "description": "실사 아날로그 다이얼과 디지털 모드를 지원하는 시험·수업용 시계 및 타이머 웹앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2183 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClassClock & ExamTimer</title>
+    <meta
+      name="description"
+      content="실사 아날로그 다이얼과 디지털 모드를 지원하는 시험·수업용 시계 및 타이머 웹앱"
+    />
+    <meta property="og:title" content="ClassClock & ExamTimer" />
+    <meta
+      property="og:description"
+      content="실사 아날로그 다이얼과 디지털 모드를 지원하는 시험·수업용 시계 및 타이머 웹앱"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #f2f4f7;
+        --bg-surface: #ffffff;
+        --bg-subtle: #e9edf2;
+        --bg-control: #f4f6f9;
+        --border-hairline: rgba(15, 23, 42, 0.1);
+        --border-strong: rgba(15, 23, 42, 0.18);
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --accent: #1d4ed8;
+        --accent-hover: #1e40af;
+        --accent-soft: rgba(29, 78, 216, 0.1);
+        --warn: #d97706;
+        --warn-soft: rgba(217, 119, 6, 0.12);
+        --danger: #dc2626;
+        --danger-soft: rgba(220, 38, 38, 0.12);
+        --success: #059669;
+        --shadow-card: 0 12px 32px -12px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.05);
+        --shadow-dial: 0 22px 45px -16px rgba(15, 23, 42, 0.28), 0 6px 16px rgba(15, 23, 42, 0.12);
+        --hand-main: #111827;
+        --hand-sec: #dc2626;
+        --timer-sector: rgba(29, 78, 216, 0.28);
+        --timer-sector-warn: rgba(217, 119, 6, 0.34);
+        --timer-sector-danger: rgba(220, 38, 38, 0.38);
+        --clock-scale: 1;
+        --timer-scale: 1;
+        --clock-ratio: 44%;
+        --timer-ratio: 56%;
+      }
+
+      html.dark {
+        --bg-canvas: #0c1016;
+        --bg-surface: #141a23;
+        --bg-subtle: #1d2532;
+        --bg-control: #19202b;
+        --border-hairline: rgba(248, 250, 252, 0.1);
+        --border-strong: rgba(248, 250, 252, 0.2);
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --accent-soft: rgba(59, 130, 246, 0.16);
+        --warn: #f59e0b;
+        --warn-soft: rgba(245, 158, 11, 0.18);
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.2);
+        --success: #10b981;
+        --shadow-card: 0 18px 40px -14px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+        --shadow-dial: 0 26px 56px -14px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        --hand-main: #f8fafc;
+        --hand-sec: #ef4444;
+        --timer-sector: rgba(59, 130, 246, 0.34);
+        --timer-sector-warn: rgba(245, 158, 11, 0.38);
+        --timer-sector-danger: rgba(239, 68, 68, 0.44);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: 'Plus Jakarta Sans', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+        -webkit-font-smoothing: antialiased;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      button,
+      input,
+      select {
+        font-family: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mono {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 16px 24px 20px;
+        gap: 16px;
+        max-width: 1600px;
+        margin: 0 auto;
+      }
+
+      /* Top Header (Clean 3-Zone Contract) */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 10px 18px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 14px;
+        box-shadow: var(--shadow-card);
+      }
+
+      .brand {
+        font-size: 1.0625rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
+        color: var(--text-primary);
+      }
+
+      .view-tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--bg-subtle);
+        padding: 4px;
+        border-radius: 10px;
+      }
+
+      .tab-btn {
+        border: 0;
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        font-weight: 600;
+        padding: 8px 14px;
+        min-height: 40px;
+        border-radius: 7px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.16s ease, color 0.16s ease;
+      }
+
+      .tab-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .tab-btn.active {
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 9px;
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+
+      .btn:hover {
+        background: var(--bg-subtle);
+        border-color: var(--border-strong);
+      }
+
+      .btn:active {
+        transform: scale(0.985);
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn-danger {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: #ffffff;
+      }
+
+      .btn-danger:hover {
+        filter: brightness(0.92);
+      }
+
+      .btn-sm {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 0.8125rem;
+      }
+
+      .btn-icon {
+        padding: 8px 12px;
+      }
+
+      /* Focus / Pseudo-Fullscreen Bar */
+      .focus-exit-bar {
+        display: none;
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        z-index: 60;
+        gap: 8px;
+        align-items: center;
+      }
+
+      body.focus-mode .app-shell {
+        padding: 16px 24px;
+        height: 100vh;
+        max-width: none;
+        justify-content: center;
+      }
+
+      body.focus-mode .topbar,
+      body.focus-mode .dock-panel {
+        display: none;
+      }
+
+      body.focus-mode .focus-exit-bar {
+        display: flex;
+      }
+
+      body.focus-mode .stage-card {
+        border-color: transparent;
+        box-shadow: none;
+        background: transparent;
+      }
+
+      /* Alarm Banner */
+      .alarm-banner {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: var(--danger-soft);
+        border: 1px solid var(--danger);
+        color: var(--text-primary);
+      }
+
+      .alarm-banner.visible {
+        display: flex;
+        animation: gentle-flash 1.2s ease-in-out infinite;
+      }
+
+      @keyframes gentle-flash {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.72; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .alarm-banner.visible {
+          animation: none;
+        }
+      }
+
+      /* Main Stage: Resizable Split Workspace */
+      .stage-workspace {
+        flex: 1;
+        display: flex;
+        align-items: stretch;
+        min-height: 460px;
+        gap: 0;
+        position: relative;
+      }
+
+      .stage-pane {
+        display: flex;
+        flex-direction: column;
+        min-width: 240px;
+        transition: flex-basis 0.08s linear;
+      }
+
+      .pane-clock {
+        flex: 0 0 var(--clock-ratio);
+      }
+
+      .pane-timer {
+        flex: 1 1 var(--timer-ratio);
+      }
+
+      .stage-workspace[data-view="clock"] .pane-clock {
+        flex: 1 1 100%;
+      }
+      .stage-workspace[data-view="clock"] .pane-timer,
+      .stage-workspace[data-view="clock"] .split-resizer {
+        display: none;
+      }
+
+      .stage-workspace[data-view="timer"] .pane-timer {
+        flex: 1 1 100%;
+      }
+      .stage-workspace[data-view="timer"] .pane-clock,
+      .stage-workspace[data-view="timer"] .split-resizer {
+        display: none;
+      }
+
+      .split-resizer {
+        width: 18px;
+        flex: 0 0 18px;
+        cursor: col-resize;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        user-select: none;
+        touch-action: none;
+      }
+
+      .split-resizer::before {
+        content: "";
+        width: 4px;
+        height: 56px;
+        border-radius: 4px;
+        background: var(--border-strong);
+        transition: background-color 0.15s ease, height 0.15s ease;
+      }
+
+      .split-resizer:hover::before,
+      .split-resizer.dragging::before {
+        background: var(--accent);
+        height: 84px;
+      }
+
+      .stage-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 16px;
+        padding: 18px 22px 22px;
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-hairline);
+        flex-wrap: wrap;
+      }
+
+      .card-title-group {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .card-title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+        white-space: nowrap;
+      }
+
+      .card-meta {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .format-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px;
+        background: var(--bg-subtle);
+        border-radius: 8px;
+      }
+
+      .seg-btn {
+        border: 0;
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        padding: 6px 11px;
+        min-height: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .seg-btn.active {
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+      }
+
+      .display-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 18px 8px 8px;
+        gap: 14px;
+        min-height: 300px;
+        position: relative;
+      }
+
+      /* Photorealistic Analog Instrument Container */
+      .analog-stage {
+        position: relative;
+        --base-dial: 310px;
+        width: calc(min(var(--base-dial), 100%) * var(--local-scale, 1));
+        max-width: min(700px, 72vh, 100%);
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+        overflow: hidden;
+        box-shadow: var(--shadow-dial);
+        background: var(--bg-subtle);
+        flex-shrink: 0;
+        transition: width 0.12s ease;
+      }
+
+      .stage-workspace[data-view="clock"] .analog-stage,
+      .stage-workspace[data-view="timer"] .analog-stage,
+      body.focus-mode .analog-stage {
+        --base-dial: min(440px, 56vh);
+      }
+
+      body.focus-mode .stage-workspace[data-view="clock"] .analog-stage,
+      body.focus-mode .stage-workspace[data-view="timer"] .analog-stage {
+        --base-dial: min(540px, 66vh);
+      }
+
+      .dial-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        user-select: none;
+        pointer-events: none;
+        display: block;
+      }
+
+      /* Precise circular bezel crop calibration per photorealistic asset */
+      .dial-photo.clock-light { transform: scale(1.095); }
+      .dial-photo.clock-dark { transform: scale(1.095); }
+      .dial-photo.timer-light { transform: scale(1.12); }
+      .dial-photo.timer-dark { transform: scale(1.15); }
+
+      /* Fallback Dial if image fails to load */
+      .dial-fallback {
+        display: none;
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 45%, var(--bg-surface) 0%, var(--bg-subtle) 100%);
+        border: 10px solid var(--border-strong);
+      }
+      .analog-stage.img-error .dial-fallback {
+        display: block;
+      }
+
+      /* Analog Clock Hands (Pure CSS Metallic Precision) */
+      .clock-hands-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .hand {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        transform-origin: 50% 100%;
+        border-radius: 99px;
+      }
+
+      .hand-hour {
+        width: 3.2%;
+        height: 25.5%;
+        margin-left: -1.6%;
+        background: linear-gradient(90deg, var(--hand-main) 0%, var(--hand-main) 100%);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        z-index: 3;
+      }
+
+      .hand-minute {
+        width: 2.1%;
+        height: 36.5%;
+        margin-left: -1.05%;
+        background: var(--hand-main);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+        z-index: 4;
+      }
+
+      /* Second hand scaled cleanly using percentage inside dial */
+      .hand-second {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        width: 1%;
+        height: 39%;
+        margin-left: -0.5%;
+        background: var(--hand-sec);
+        transform-origin: 50% 100%;
+        border-radius: 4px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+        z-index: 5;
+      }
+
+      .hand-second::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 160%;
+        height: 22%;
+        transform: translateX(-50%);
+        background: var(--hand-sec);
+        border-radius: 4px;
+      }
+
+      .center-cap {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 6.2%;
+        height: 6.2%;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 30%, #f8fafc 0%, #94a3b8 58%, #334155 100%);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        z-index: 6;
+      }
+
+      /* Analog Timer Sector Sweep + Needle */
+      .timer-sweep-mask {
+        position: absolute;
+        inset: 23%;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 2;
+        transition: background 0.1s linear;
+      }
+
+      .timer-needle {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        width: 1.5%;
+        height: 35.5%;
+        margin-left: -0.75%;
+        background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%);
+        transform-origin: 50% 100%;
+        border-radius: 99px 99px 2px 2px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .timer-needle.warn {
+        background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      }
+
+      .timer-center-badge {
+        position: absolute;
+        left: 50%;
+        top: 67%;
+        transform: translate(-50%, -50%);
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.82);
+        color: #f8fafc;
+        font-size: clamp(0.85rem, 1.5vw, 1.15rem);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        backdrop-filter: blur(4px);
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      body.focus-mode .digital-clock-value,
+      .stage-workspace[data-view="clock"] .digital-clock-value {
+        font-size: clamp(3.5rem, 8.5vw, 8.5rem);
+      }
+
+      body.focus-mode .digital-timer-value,
+      .stage-workspace[data-view="timer"] .digital-timer-value {
+        font-size: clamp(4rem, 10vw, 9.5rem);
+      }
+
+      /* Digital Displays */
+      .digital-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 10px;
+        width: 100%;
+        padding: 12px 6px;
+        transform: scale(var(--local-scale, 1));
+        transform-origin: center center;
+        transition: transform 0.12s ease;
+      }
+
+      .digital-clock-value {
+        font-size: clamp(2.5rem, 5.4vw, 5.25rem);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        color: var(--text-primary);
+      }
+
+      .digital-clock-sub {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+      }
+
+      .digital-timer-value {
+        font-size: clamp(3.25rem, 7.2vw, 6.75rem);
+        font-weight: 700;
+        line-height: 0.98;
+        letter-spacing: -0.04em;
+        color: var(--text-primary);
+        transition: color 0.2s ease;
+      }
+
+      .digital-timer-value.state-warn {
+        color: var(--warn);
+      }
+
+      .digital-timer-value.state-danger {
+        color: var(--danger);
+      }
+
+      .timer-progress-track {
+        width: min(460px, 88%);
+        height: 8px;
+        border-radius: 99px;
+        background: var(--bg-subtle);
+        overflow: hidden;
+      }
+
+      .timer-progress-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--accent);
+        border-radius: 99px;
+        transition: width 0.2s linear, background-color 0.2s ease;
+      }
+
+      .timer-progress-fill.state-warn { background: var(--warn); }
+      .timer-progress-fill.state-danger { background: var(--danger); }
+
+      .timer-status-line {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+      }
+
+      .timer-status-label {
+        font-weight: 700;
+      }
+      .timer-status-label.state-warn { color: var(--warn); }
+      .timer-status-label.state-danger { color: var(--danger); }
+      .timer-status-label.state-running { color: var(--accent); }
+      .timer-status-label.state-done { color: var(--danger); }
+
+      /* Timer Controls Strip inside Timer Card */
+      .timer-action-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .timer-primary-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .timer-adjust-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .adj-btn {
+        min-height: 36px;
+        padding: 5px 11px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-control);
+        color: var(--text-primary);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.14s ease, border-color 0.14s ease;
+      }
+
+      .adj-btn:hover {
+        background: var(--bg-subtle);
+        border-color: var(--border-strong);
+      }
+
+      /* Bottom Control Dock (Presets + Custom + Audio + Size Sliders) */
+      .dock-panel {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 16px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 16px;
+        padding: 16px 20px;
+        box-shadow: var(--shadow-card);
+      }
+
+      .dock-section {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .dock-section + .dock-section {
+        padding-left: 18px;
+        border-left: 1px solid var(--border-hairline);
+      }
+
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .section-title {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        margin: 0;
+      }
+
+      .preset-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+        gap: 8px;
+      }
+
+      .preset-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-control);
+        cursor: pointer;
+        text-align: left;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .preset-item:hover {
+        border-color: var(--border-strong);
+        background: var(--bg-subtle);
+      }
+
+      .preset-item.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .preset-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .preset-name {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .preset-time {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .preset-del {
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .preset-del:hover {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+
+      .custom-preset-form {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding-top: 4px;
+      }
+
+      .input-field {
+        min-height: 38px;
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-control);
+        color: var(--text-primary);
+        font-size: 0.875rem;
+      }
+
+      .input-name {
+        flex: 1 1 140px;
+        min-width: 120px;
+      }
+
+      .input-num {
+        width: 78px;
+      }
+
+      .settings-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .control-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .control-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+
+      .range-slider {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+        height: 6px;
+      }
+
+      .inline-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .checkbox-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .checkbox-row input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Responsive Adjustments */
+      @media (max-width: 1024px) {
+        .stage-workspace {
+          flex-direction: column;
+          gap: 14px;
+        }
+        .pane-clock,
+        .pane-timer {
+          flex: 1 1 auto !important;
+          min-width: 0;
+        }
+        .split-resizer {
+          display: none !important;
+        }
+        .dock-panel {
+          grid-template-columns: 1fr;
+        }
+        .dock-section + .dock-section {
+          padding-left: 0;
+          padding-top: 14px;
+          border-left: 0;
+          border-top: 1px solid var(--border-hairline);
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app-shell {
+          padding: 10px 12px 16px;
+        }
+        .topbar {
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 10px 12px;
+        }
+        .view-tabs {
+          order: 3;
+          width: 100%;
+          justify-content: space-between;
+        }
+        .tab-btn {
+          flex: 1;
+          padding: 8px 6px;
+          font-size: 0.8125rem;
+        }
+        .settings-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Focus / Fullscreen Floating Bar -->
+    <div class="focus-exit-bar" id="focusExitBar">
+      <button class="btn btn-sm" id="btnToggleControlsInFocus" type="button">컨트롤 표시</button>
+      <button class="btn btn-sm btn-primary" id="btnExitFocus" type="button">전체화면 종료</button>
+    </div>
+
+    <div class="app-shell">
+      <!-- Top Bar (Clean 3-Zone Contract) -->
+      <header class="topbar">
+        <div class="brand">ClassClock &amp; ExamTimer</div>
+
+        <nav class="view-tabs" aria-label="화면 보기 모드">
+          <button class="tab-btn active" data-view-mode="both" type="button">시계 + 타이머</button>
+          <button class="tab-btn" data-view-mode="clock" type="button">시계만</button>
+          <button class="tab-btn" data-view-mode="timer" type="button">타이머만</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnThemeToggle" type="button" aria-label="테마 전환">
+            다크 모드
+          </button>
+          <button class="btn btn-sm" id="btnFocusMode" type="button" title="시계와 타이머만 크게 보기">
+            집중 보기
+          </button>
+          <button class="btn btn-sm btn-primary" id="btnFullscreen" type="button">
+            전체 화면
+          </button>
+        </div>
+      </header>
+
+      <!-- Timer Finished Banner -->
+      <div class="alarm-banner" id="alarmBanner" role="alert">
+        <div>
+          <strong id="alarmBannerTitle">타이머가 종료되었습니다</strong>
+          <span class="card-meta" id="alarmBannerSub" style="margin-left: 8px;"></span>
+        </div>
+        <div class="inline-row">
+          <button class="btn btn-sm btn-danger" id="btnDismissAlarm" type="button">알림 끄기</button>
+        </div>
+      </div>
+
+      <!-- Main Resizable Workspace -->
+      <main class="stage-workspace" id="stageWorkspace" data-view="both">
+        <!-- Clock Pane -->
+        <section class="stage-pane pane-clock" id="paneClock" aria-label="현재 시계">
+          <div class="stage-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">현재 시각</h2>
+                <span class="card-meta" id="clockDateMeta"></span>
+              </div>
+              <div class="inline-row">
+                <div class="format-switch" role="group" aria-label="시계 표시 형식">
+                  <button class="seg-btn active" data-clock-format="analog" type="button">아날로그</button>
+                  <button class="seg-btn" data-clock-format="digital" type="button">디지털</button>
+                </div>
+                <button class="btn btn-sm" id="btnClockHourMode" type="button" title="12시간/24시간 전환">24H</button>
+              </div>
+            </div>
+
+            <div class="display-body">
+              <!-- Photorealistic Analog Clock -->
+              <div
+                class="analog-stage"
+                id="clockAnalogWrap"
+                style="--local-scale: var(--clock-scale);"
+              >
+                <img
+                  id="clockDialImg"
+                  class="dial-photo clock-light"
+                  src="/src/assets/images/clock_dial_light_1797551268902.jpg"
+                  alt="실사 아날로그 시계 다이얼"
+                  referrerpolicy="no-referrer"
+                />
+                <div class="dial-fallback" aria-hidden="true"></div>
+                <div class="clock-hands-layer" aria-hidden="true">
+                  <div class="hand hand-hour" id="handHour"></div>
+                  <div class="hand hand-minute" id="handMinute"></div>
+                  <div class="hand-second" id="handSecond"></div>
+                  <div class="center-cap"></div>
+                </div>
+              </div>
+
+              <!-- Digital Clock -->
+              <div
+                class="digital-stage hidden"
+                id="clockDigitalWrap"
+                style="--local-scale: var(--clock-scale);"
+              >
+                <div class="digital-clock-value mono" id="digitalClockValue">00:00:00</div>
+                <div class="digital-clock-sub">
+                  <span id="digitalClockMeridiem">24시간제</span>
+                  <span aria-hidden="true">·</span>
+                  <span id="digitalClockFullDate"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Drag Resizer between Clock & Timer -->
+        <div
+          class="split-resizer"
+          id="splitResizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="시계와 타이머 영역 너비 조절"
+          tabindex="0"
+        ></div>
+
+        <!-- Timer Pane -->
+        <section class="stage-pane pane-timer" id="paneTimer" aria-label="카운트다운 타이머">
+          <div class="stage-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title" id="activePresetTitle">시험시간</h2>
+                <span class="card-meta tabular" id="timerTargetMeta">설정 50:00</span>
+              </div>
+              <div class="format-switch" role="group" aria-label="타이머 표시 형식">
+                <button class="seg-btn active" data-timer-format="analog" type="button">아날로그</button>
+                <button class="seg-btn" data-timer-format="digital" type="button">디지털</button>
+              </div>
+            </div>
+
+            <div class="display-body">
+              <!-- Photorealistic Analog Timer -->
+              <div
+                class="analog-stage"
+                id="timerAnalogWrap"
+                style="--local-scale: var(--timer-scale);"
+              >
+                <img
+                  id="timerDialImg"
+                  class="dial-photo timer-light"
+                  src="/src/assets/images/timer_dial_light_1797551269928.jpg"
+                  alt="실사 아날로그 60분 타이머 다이얼"
+                  referrerpolicy="no-referrer"
+                />
+                <div class="dial-fallback" aria-hidden="true"></div>
+                <div class="timer-sweep-mask" id="timerSweepMask"></div>
+                <div class="timer-needle" id="timerNeedle"></div>
+                <div class="center-cap"></div>
+                <div class="timer-center-badge mono" id="timerAnalogBadge">50:00</div>
+              </div>
+
+              <!-- Digital Timer -->
+              <div
+                class="digital-stage hidden"
+                id="timerDigitalWrap"
+                style="--local-scale: var(--timer-scale);"
+              >
+                <div class="digital-timer-value mono" id="digitalTimerValue">50:00</div>
+                <div class="timer-progress-track">
+                  <div class="timer-progress-fill" id="timerProgressFill"></div>
+                </div>
+              </div>
+
+              <div class="timer-status-line">
+                <span class="timer-status-label" id="timerStatusLabel">대기 중</span>
+                <span aria-hidden="true">·</span>
+                <span id="timerEndClockText" class="tabular">시작 시 종료 시각 표시</span>
+              </div>
+            </div>
+
+            <div class="timer-action-bar">
+              <div class="timer-primary-controls">
+                <button class="btn btn-primary" id="btnStartPause" type="button">시작 (Space)</button>
+                <button class="btn" id="btnResetTimer" type="button">초기화 (R)</button>
+              </div>
+
+              <div class="timer-adjust-controls" aria-label="분 단위 시간 조정">
+                <button class="adj-btn tabular" data-adjust-min="-10" type="button">-10분</button>
+                <button class="adj-btn tabular" data-adjust-min="-5" type="button">-5분</button>
+                <button class="adj-btn tabular" data-adjust-min="-1" type="button">-1분</button>
+                <button class="adj-btn tabular" data-adjust-min="1" type="button">+1분</button>
+                <button class="adj-btn tabular" data-adjust-min="5" type="button">+5분</button>
+                <button class="adj-btn tabular" data-adjust-min="10" type="button">+10분</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Control Dock: Presets + Size & Audio Settings -->
+      <section class="dock-panel" aria-label="프리셋 및 표시 설정">
+        <!-- Left: Preset Selector & Custom Presets -->
+        <div class="dock-section">
+          <div class="section-head">
+            <h3 class="section-title">시간 프리셋 리스트</h3>
+            <div class="inline-row">
+              <label class="checkbox-row">
+                <input type="checkbox" id="chkAutoNext" />
+                <span>종료 후 다음 프리셋 자동 전환</span>
+              </label>
+              <button class="btn btn-sm" id="btnRestorePresets" type="button">기본값 복원</button>
+            </div>
+          </div>
+
+          <div class="preset-list" id="presetList"></div>
+
+          <form class="custom-preset-form" id="customPresetForm">
+            <input
+              class="input-field input-name"
+              id="inputPresetName"
+              type="text"
+              maxlength="24"
+              placeholder="새 프리셋 이름 (예: 영어 듣기)"
+              required
+            />
+            <input
+              class="input-field input-num tabular"
+              id="inputPresetMinutes"
+              type="number"
+              min="0"
+              max="240"
+              value="30"
+              aria-label="분"
+              required
+            />
+            <span class="card-meta">분</span>
+            <input
+              class="input-field input-num tabular"
+              id="inputPresetSeconds"
+              type="number"
+              min="0"
+              max="59"
+              value="0"
+              aria-label="초"
+              required
+            />
+            <span class="card-meta">초</span>
+            <button class="btn btn-sm btn-primary" type="submit">프리셋 추가</button>
+          </form>
+        </div>
+
+        <!-- Right: Display Sizing & Alarm Sound -->
+        <div class="dock-section">
+          <div class="section-head">
+            <h3 class="section-title">영역 크기 · 알림음 설정</h3>
+            <button class="btn btn-sm" id="btnResetSizes" type="button">크기 초기화</button>
+          </div>
+
+          <div class="settings-grid">
+            <div class="control-field">
+              <label class="control-label" for="sliderClockScale">
+                <span>시계 표시 크기</span>
+                <span class="tabular" id="valClockScale">100%</span>
+              </label>
+              <input
+                class="range-slider"
+                id="sliderClockScale"
+                type="range"
+                min="60"
+                max="145"
+                step="5"
+                value="100"
+              />
+            </div>
+
+            <div class="control-field">
+              <label class="control-label" for="sliderTimerScale">
+                <span>타이머 표시 크기</span>
+                <span class="tabular" id="valTimerScale">100%</span>
+              </label>
+              <input
+                class="range-slider"
+                id="sliderTimerScale"
+                type="range"
+                min="60"
+                max="145"
+                step="5"
+                value="100"
+              />
+            </div>
+
+            <div class="control-field">
+              <label class="control-label" for="sliderSplitRatio">
+                <span>좌우 비율 (시계 : 타이머)</span>
+                <span class="tabular" id="valSplitRatio">44% : 56%</span>
+              </label>
+              <input
+                class="range-slider"
+                id="sliderSplitRatio"
+                type="range"
+                min="25"
+                max="75"
+                step="1"
+                value="44"
+              />
+            </div>
+
+            <div class="control-field">
+              <label class="control-label" for="selectAlarmSound">
+                <span>타이머 종료 알림음</span>
+                <span class="tabular" id="valVolumeLabel">볼륨 80%</span>
+              </label>
+              <div class="inline-row">
+                <select class="input-field" id="selectAlarmSound" style="flex: 1; min-width: 120px;">
+                  <option value="chime">학교 종소리 (차임)</option>
+                  <option value="bell">맑은 딩동 벨</option>
+                  <option value="beep">전자 비프음</option>
+                  <option value="mute">무음 (화면 알림만)</option>
+                </select>
+                <button class="btn btn-sm" id="btnTestSound" type="button">미리듣기</button>
+              </div>
+              <input
+                class="range-slider"
+                id="sliderVolume"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="80"
+                aria-label="알림음 볼륨"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var ASSETS = {
+          clockLight: '/src/assets/images/clock_dial_light_1797551268902.jpg',
+          clockDark: '/src/assets/images/clock_dial_dark_1797551266727.jpg',
+          timerLight: '/src/assets/images/timer_dial_light_1797551269928.jpg',
+          timerDark: '/src/assets/images/timer_dial_dark_1797551269522.jpg'
+        };
+
+        var DEFAULT_PRESETS = [
+          { id: 'exam-50', name: '시험시간', seconds: 50 * 60, builtin: true },
+          { id: 'break-10', name: '쉬는 시간', seconds: 10 * 60, builtin: true },
+          { id: 'class-45', name: '수업시간', seconds: 45 * 60, builtin: true },
+          { id: 'mock-70', name: '모의고사', seconds: 70 * 60, builtin: true },
+          { id: 'focus-25', name: '집중 25분', seconds: 25 * 60, builtin: true }
+        ];
+
+        var STORAGE_KEY = 'classclock_examtimer_v1';
+
+        function loadPrefs() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return null;
+            return JSON.parse(raw);
+          } catch (e) {
+            return null;
+          }
+        }
+
+        function savePrefs() {
+          try {
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                theme: state.theme,
+                viewMode: state.viewMode,
+                clockFormat: state.clockFormat,
+                timerFormat: state.timerFormat,
+                clock24h: state.clock24h,
+                clockScale: state.clockScale,
+                timerScale: state.timerScale,
+                splitPercent: state.splitPercent,
+                alarmSound: state.alarmSound,
+                volume: state.volume,
+                autoNext: state.autoNext,
+                presets: state.presets,
+                activePresetId: state.activePresetId
+              })
+            );
+          } catch (e) {
+            // Ignore storage errors
+          }
+        }
+
+        var saved = loadPrefs();
+
+        var state = {
+          theme: saved && saved.theme === 'dark' ? 'dark' : 'light',
+          viewMode: saved && ['both', 'clock', 'timer'].indexOf(saved.viewMode) !== -1 ? saved.viewMode : 'both',
+          clockFormat: saved && saved.clockFormat === 'digital' ? 'digital' : 'analog',
+          timerFormat: saved && saved.timerFormat === 'digital' ? 'digital' : 'analog',
+          clock24h: saved && typeof saved.clock24h === 'boolean' ? saved.clock24h : true,
+          clockScale: saved && Number(saved.clockScale) >= 60 ? Number(saved.clockScale) : 100,
+          timerScale: saved && Number(saved.timerScale) >= 60 ? Number(saved.timerScale) : 100,
+          splitPercent: saved && Number(saved.splitPercent) >= 25 && Number(saved.splitPercent) <= 75 ? Number(saved.splitPercent) : 44,
+          alarmSound: saved && ['chime', 'bell', 'beep', 'mute'].indexOf(saved.alarmSound) !== -1 ? saved.alarmSound : 'chime',
+          volume: saved && typeof saved.volume === 'number' ? saved.volume : 80,
+          autoNext: saved && typeof saved.autoNext === 'boolean' ? saved.autoNext : false,
+          presets: saved && Array.isArray(saved.presets) && saved.presets.length ? saved.presets : DEFAULT_PRESETS.slice(),
+          activePresetId: saved && saved.activePresetId ? saved.activePresetId : 'exam-50',
+          totalSeconds: 50 * 60,
+          remainingMs: 50 * 60 * 1000,
+          running: false,
+          targetEndTime: 0,
+          finished: false
+        };
+
+        // Initialize timer duration from active preset
+        (function syncInitialPreset() {
+          var found = state.presets.find(function (p) { return p.id === state.activePresetId; });
+          if (!found) {
+            found = state.presets[0] || DEFAULT_PRESETS[0];
+            state.activePresetId = found.id;
+          }
+          state.totalSeconds = found.seconds;
+          state.remainingMs = found.seconds * 1000;
+        })();
+
+        // DOM Elements
+        var el = {
+          html: document.documentElement,
+          body: document.body,
+          stageWorkspace: document.getElementById('stageWorkspace'),
+          splitResizer: document.getElementById('splitResizer'),
+          btnThemeToggle: document.getElementById('btnThemeToggle'),
+          btnFocusMode: document.getElementById('btnFocusMode'),
+          btnFullscreen: document.getElementById('btnFullscreen'),
+          btnExitFocus: document.getElementById('btnExitFocus'),
+          btnToggleControlsInFocus: document.getElementById('btnToggleControlsInFocus'),
+          alarmBanner: document.getElementById('alarmBanner'),
+          alarmBannerTitle: document.getElementById('alarmBannerTitle'),
+          alarmBannerSub: document.getElementById('alarmBannerSub'),
+          btnDismissAlarm: document.getElementById('btnDismissAlarm'),
+
+          // Clock
+          clockDateMeta: document.getElementById('clockDateMeta'),
+          btnClockHourMode: document.getElementById('btnClockHourMode'),
+          clockAnalogWrap: document.getElementById('clockAnalogWrap'),
+          clockDigitalWrap: document.getElementById('clockDigitalWrap'),
+          clockDialImg: document.getElementById('clockDialImg'),
+          handHour: document.getElementById('handHour'),
+          handMinute: document.getElementById('handMinute'),
+          handSecond: document.getElementById('handSecond'),
+          digitalClockValue: document.getElementById('digitalClockValue'),
+          digitalClockMeridiem: document.getElementById('digitalClockMeridiem'),
+          digitalClockFullDate: document.getElementById('digitalClockFullDate'),
+
+          // Timer
+          activePresetTitle: document.getElementById('activePresetTitle'),
+          timerTargetMeta: document.getElementById('timerTargetMeta'),
+          timerAnalogWrap: document.getElementById('timerAnalogWrap'),
+          timerDigitalWrap: document.getElementById('timerDigitalWrap'),
+          timerDialImg: document.getElementById('timerDialImg'),
+          timerSweepMask: document.getElementById('timerSweepMask'),
+          timerNeedle: document.getElementById('timerNeedle'),
+          timerAnalogBadge: document.getElementById('timerAnalogBadge'),
+          digitalTimerValue: document.getElementById('digitalTimerValue'),
+          timerProgressFill: document.getElementById('timerProgressFill'),
+          timerStatusLabel: document.getElementById('timerStatusLabel'),
+          timerEndClockText: document.getElementById('timerEndClockText'),
+          btnStartPause: document.getElementById('btnStartPause'),
+          btnResetTimer: document.getElementById('btnResetTimer'),
+
+          // Dock & Settings
+          presetList: document.getElementById('presetList'),
+          customPresetForm: document.getElementById('customPresetForm'),
+          inputPresetName: document.getElementById('inputPresetName'),
+          inputPresetMinutes: document.getElementById('inputPresetMinutes'),
+          inputPresetSeconds: document.getElementById('inputPresetSeconds'),
+          chkAutoNext: document.getElementById('chkAutoNext'),
+          btnRestorePresets: document.getElementById('btnRestorePresets'),
+          btnResetSizes: document.getElementById('btnResetSizes'),
+          sliderClockScale: document.getElementById('sliderClockScale'),
+          valClockScale: document.getElementById('valClockScale'),
+          sliderTimerScale: document.getElementById('sliderTimerScale'),
+          valTimerScale: document.getElementById('valTimerScale'),
+          sliderSplitRatio: document.getElementById('sliderSplitRatio'),
+          valSplitRatio: document.getElementById('valSplitRatio'),
+          selectAlarmSound: document.getElementById('selectAlarmSound'),
+          sliderVolume: document.getElementById('sliderVolume'),
+          valVolumeLabel: document.getElementById('valVolumeLabel'),
+          btnTestSound: document.getElementById('btnTestSound')
+        };
+
+        // Fallback handlers for photorealistic dials
+        [el.clockDialImg, el.timerDialImg].forEach(function (img) {
+          img.addEventListener('error', function () {
+            if (img.parentElement) img.parentElement.classList.add('img-error');
+          });
+          img.addEventListener('load', function () {
+            if (img.parentElement) img.parentElement.classList.remove('img-error');
+          });
+        });
+
+        // Formatting helpers
+        function pad2(n) {
+          return n < 10 ? '0' + n : String(n);
+        }
+
+        function formatDuration(totalSec) {
+          var s = Math.max(0, Math.ceil(totalSec));
+          var hrs = Math.floor(s / 3600);
+          var mins = Math.floor((s % 3600) / 60);
+          var secs = s % 60;
+          if (hrs > 0) {
+            return hrs + ':' + pad2(mins) + ':' + pad2(secs);
+          }
+          return pad2(mins) + ':' + pad2(secs);
+        }
+
+        function formatDurationLabel(totalSec) {
+          var mins = Math.floor(totalSec / 60);
+          var secs = totalSec % 60;
+          if (secs === 0) return mins + '분';
+          if (mins === 0) return secs + '초';
+          return mins + '분 ' + secs + '초';
+        }
+
+        // Web Audio API Synthesizer (No external MP3 needed)
+        var audioCtx = null;
+        function ensureAudio() {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) {
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(function () {});
+          }
+          return audioCtx;
+        }
+
+        function playTone(ctx, freq, startOffset, duration, type, gainPeak) {
+          var now = ctx.currentTime + startOffset;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.001, gainPeak), now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        }
+
+        function playAlarmSound(soundKey) {
+          if (soundKey === 'mute' || state.volume <= 0) return;
+          var ctx = ensureAudio();
+          if (!ctx) return;
+
+          var vol = (state.volume / 100) * 0.35;
+          if (soundKey === 'chime') {
+            // Classic 4-note school Westminster chime
+            playTone(ctx, 659.25, 0.0, 0.65, 'triangle', vol);
+            playTone(ctx, 523.25, 0.42, 0.65, 'triangle', vol);
+            playTone(ctx, 587.33, 0.84, 0.65, 'triangle', vol);
+            playTone(ctx, 392.0, 1.26, 1.15, 'triangle', vol * 1.05);
+          } else if (soundKey === 'bell') {
+            // Clear two-tone ding-dong bell
+            playTone(ctx, 880.0, 0.0, 0.75, 'sine', vol);
+            playTone(ctx, 1318.5, 0.0, 0.45, 'sine', vol * 0.3);
+            playTone(ctx, 698.46, 0.45, 1.05, 'sine', vol);
+          } else if (soundKey === 'beep') {
+            // Crisp triple electronic beep
+            playTone(ctx, 1046.5, 0.0, 0.16, 'square', vol * 0.45);
+            playTone(ctx, 1046.5, 0.24, 0.16, 'square', vol * 0.45);
+            playTone(ctx, 1046.5, 0.48, 0.28, 'square', vol * 0.5);
+          }
+        }
+
+        // Theme & Photorealistic Asset Sync
+        function applyTheme() {
+          if (state.theme === 'dark') {
+            el.html.classList.add('dark');
+            el.btnThemeToggle.textContent = '라이트 모드';
+            el.clockDialImg.src = ASSETS.clockDark;
+            el.clockDialImg.className = 'dial-photo clock-dark';
+            el.timerDialImg.src = ASSETS.timerDark;
+            el.timerDialImg.className = 'dial-photo timer-dark';
+          } else {
+            el.html.classList.remove('dark');
+            el.btnThemeToggle.textContent = '다크 모드';
+            el.clockDialImg.src = ASSETS.clockLight;
+            el.clockDialImg.className = 'dial-photo clock-light';
+            el.timerDialImg.src = ASSETS.timerLight;
+            el.timerDialImg.className = 'dial-photo timer-light';
+          }
+        }
+
+        function applyViewAndFormats() {
+          el.stageWorkspace.setAttribute('data-view', state.viewMode);
+          document.querySelectorAll('[data-view-mode]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-view-mode') === state.viewMode);
+          });
+
+          // Clock format
+          var clockAnalog = state.clockFormat === 'analog';
+          el.clockAnalogWrap.classList.toggle('hidden', !clockAnalog);
+          el.clockDigitalWrap.classList.toggle('hidden', clockAnalog);
+          document.querySelectorAll('[data-clock-format]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-clock-format') === state.clockFormat);
+          });
+
+          // Timer format
+          var timerAnalog = state.timerFormat === 'analog';
+          el.timerAnalogWrap.classList.toggle('hidden', !timerAnalog);
+          el.timerDigitalWrap.classList.toggle('hidden', timerAnalog);
+          document.querySelectorAll('[data-timer-format]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-timer-format') === state.timerFormat);
+          });
+
+          el.btnClockHourMode.textContent = state.clock24h ? '24H' : '12H';
+        }
+
+        function applySizing() {
+          document.documentElement.style.setProperty('--clock-scale', String(state.clockScale / 100));
+          document.documentElement.style.setProperty('--timer-scale', String(state.timerScale / 100));
+          document.documentElement.style.setProperty('--clock-ratio', state.splitPercent + '%');
+          document.documentElement.style.setProperty('--timer-ratio', 100 - state.splitPercent + '%');
+
+          el.sliderClockScale.value = String(state.clockScale);
+          el.valClockScale.textContent = state.clockScale + '%';
+          el.sliderTimerScale.value = String(state.timerScale);
+          el.valTimerScale.textContent = state.timerScale + '%';
+          el.sliderSplitRatio.value = String(state.splitPercent);
+          el.valSplitRatio.textContent = state.splitPercent + '% : ' + (100 - state.splitPercent) + '%';
+        }
+
+        function renderPresets() {
+          el.presetList.innerHTML = '';
+          state.presets.forEach(function (preset) {
+            var item = document.createElement('div');
+            item.className = 'preset-item' + (preset.id === state.activePresetId ? ' active' : '');
+            item.setAttribute('role', 'button');
+            item.setAttribute('tabindex', '0');
+
+            var info = document.createElement('div');
+            info.className = 'preset-info';
+
+            var nameEl = document.createElement('span');
+            nameEl.className = 'preset-name';
+            nameEl.textContent = preset.name;
+
+            var timeEl = document.createElement('span');
+            timeEl.className = 'preset-time tabular';
+            timeEl.textContent = formatDurationLabel(preset.seconds);
+
+            info.appendChild(nameEl);
+            info.appendChild(timeEl);
+            item.appendChild(info);
+
+            if (state.presets.length > 1) {
+              var del = document.createElement('button');
+              del.type = 'button';
+              del.className = 'preset-del';
+              del.title = '프리셋 삭제';
+              del.setAttribute('aria-label', preset.name + ' 삭제');
+              del.textContent = '×';
+              del.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                deletePreset(preset.id);
+              });
+              item.appendChild(del);
+            }
+
+            item.addEventListener('click', function () {
+              selectPreset(preset.id);
+            });
+            item.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                selectPreset(preset.id);
+              }
+            });
+
+            el.presetList.appendChild(item);
+          });
+
+          var active = state.presets.find(function (p) { return p.id === state.activePresetId; });
+          el.activePresetTitle.textContent = active ? active.name : '타이머';
+        }
+
+        function selectPreset(id, autoStart) {
+          var found = state.presets.find(function (p) { return p.id === id; });
+          if (!found) return;
+          state.activePresetId = found.id;
+          state.running = false;
+          state.finished = false;
+          state.totalSeconds = found.seconds;
+          state.remainingMs = found.seconds * 1000;
+          el.alarmBanner.classList.remove('visible');
+          renderPresets();
+          renderTimer();
+          savePrefs();
+          if (autoStart) {
+            startTimer();
+          }
+        }
+
+        function deletePreset(id) {
+          if (state.presets.length <= 1) return;
+          state.presets = state.presets.filter(function (p) { return p.id !== id; });
+          if (state.activePresetId === id) {
+            selectPreset(state.presets[0].id);
+          } else {
+            renderPresets();
+            savePrefs();
+          }
+        }
+
+        // Timer Control Logic
+        function startTimer() {
+          ensureAudio();
+          if (state.remainingMs <= 0) {
+            state.remainingMs = state.totalSeconds * 1000;
+          }
+          state.finished = false;
+          el.alarmBanner.classList.remove('visible');
+          state.targetEndTime = Date.now() + state.remainingMs;
+          state.running = true;
+          renderTimer();
+        }
+
+        function pauseTimer() {
+          if (!state.running) return;
+          state.remainingMs = Math.max(0, state.targetEndTime - Date.now());
+          state.running = false;
+          renderTimer();
+        }
+
+        function resetTimer() {
+          state.running = false;
+          state.finished = false;
+          el.alarmBanner.classList.remove('visible');
+          var active = state.presets.find(function (p) { return p.id === state.activePresetId; });
+          var sec = active ? active.seconds : state.totalSeconds;
+          state.totalSeconds = sec;
+          state.remainingMs = sec * 1000;
+          renderTimer();
+        }
+
+        function adjustMinutes(deltaMin) {
+          var deltaMs = deltaMin * 60 * 1000;
+          if (state.running) {
+            var currentRem = Math.max(0, state.targetEndTime - Date.now());
+            var nextRem = Math.max(0, currentRem + deltaMs);
+            state.targetEndTime = Date.now() + nextRem;
+            state.remainingMs = nextRem;
+            state.totalSeconds = Math.max(Math.ceil(nextRem / 1000), state.totalSeconds + deltaMin * 60, 60);
+            if (nextRem === 0) {
+              handleTimerComplete();
+            }
+          } else {
+            state.finished = false;
+            el.alarmBanner.classList.remove('visible');
+            var nextMs = Math.max(0, state.remainingMs + deltaMs);
+            state.remainingMs = nextMs;
+            state.totalSeconds = Math.max(Math.ceil(nextMs / 1000), 60);
+          }
+          renderTimer();
+        }
+
+        function handleTimerComplete() {
+          state.running = false;
+          state.remainingMs = 0;
+          state.finished = true;
+
+          var active = state.presets.find(function (p) { return p.id === state.activePresetId; });
+          el.alarmBannerTitle.textContent = (active ? active.name : '타이머') + ' 시간이 종료되었습니다';
+          el.alarmBannerSub.textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          el.alarmBanner.classList.add('visible');
+
+          playAlarmSound(state.alarmSound);
+
+          if (state.autoNext && state.presets.length > 1) {
+            var idx = state.presets.findIndex(function (p) { return p.id === state.activePresetId; });
+            var nextPreset = state.presets[(idx + 1) % state.presets.length];
+            setTimeout(function () {
+              if (state.finished) {
+                selectPreset(nextPreset.id, true);
+              }
+            }, 2200);
+          }
+          renderTimer();
+        }
+
+        // Real-time Rendering
+        var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+        function renderClock() {
+          var now = new Date();
+          var h = now.getHours();
+          var m = now.getMinutes();
+          var s = now.getSeconds();
+          var ms = now.getMilliseconds();
+
+          var smoothSec = s + ms / 1000;
+          var smoothMin = m + smoothSec / 60;
+          var smoothHour = (h % 12) + smoothMin / 60;
+
+          el.handHour.style.transform = 'rotate(' + smoothHour * 30 + 'deg)';
+          el.handMinute.style.transform = 'rotate(' + smoothMin * 6 + 'deg)';
+          el.handSecond.style.transform = 'rotate(' + smoothSec * 6 + 'deg)';
+
+          var dateStr =
+            now.getFullYear() +
+            '.' +
+            pad2(now.getMonth() + 1) +
+            '.' +
+            pad2(now.getDate()) +
+            ' (' +
+            WEEKDAYS[now.getDay()] +
+            ')';
+          el.clockDateMeta.textContent = dateStr;
+          el.digitalClockFullDate.textContent = dateStr;
+
+          if (state.clock24h) {
+            el.digitalClockValue.textContent = pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+            el.digitalClockMeridiem.textContent = '24시간제';
+          } else {
+            var meridiem = h >= 12 ? '오후' : '오전';
+            var h12 = h % 12 || 12;
+            el.digitalClockValue.textContent = pad2(h12) + ':' + pad2(m) + ':' + pad2(s);
+            el.digitalClockMeridiem.textContent = meridiem;
+          }
+        }
+
+        function renderTimer() {
+          var remMs = state.running ? Math.max(0, state.targetEndTime - Date.now()) : state.remainingMs;
+          if (state.running && remMs <= 0) {
+            handleTimerComplete();
+            return;
+          }
+
+          var remSec = Math.ceil(remMs / 1000);
+          var formatted = formatDuration(remSec);
+
+          // Threshold states (never hue-only: paired with explicit text status)
+          var levelClass = '';
+          var statusText = state.running ? '진행 중' : state.finished ? '시간 종료' : '일시정지 / 대기';
+          var statusClass = state.running ? 'state-running' : state.finished ? 'state-done' : '';
+
+          if (state.finished || remSec === 0) {
+            levelClass = 'state-danger';
+            statusText = '시간 종료';
+            statusClass = 'state-done';
+          } else if (remSec <= 60) {
+            levelClass = 'state-danger';
+            statusText = (state.running ? '진행 중 · ' : '') + '1분 미만 임박';
+            statusClass = 'state-danger';
+          } else if (remSec <= 300) {
+            levelClass = 'state-warn';
+            statusText = (state.running ? '진행 중 · ' : '') + '5분 미만 남음';
+            statusClass = 'state-warn';
+          }
+
+          el.digitalTimerValue.textContent = formatted;
+          el.digitalTimerValue.className = 'digital-timer-value mono ' + levelClass;
+          el.timerAnalogBadge.textContent = formatted;
+          el.timerTargetMeta.textContent = '설정 ' + formatDuration(state.totalSeconds);
+
+          // Progress bar
+          var pct = state.totalSeconds > 0 ? Math.max(0, Math.min(100, (remMs / (state.totalSeconds * 1000)) * 100)) : 0;
+          el.timerProgressFill.style.width = pct.toFixed(2) + '%';
+          el.timerProgressFill.className = 'timer-progress-fill ' + levelClass;
+
+          // Analog 60-minute dial sweep & needle (0 at 12 o'clock, clockwise 0..60 min)
+          var dialFraction = Math.min(1, remMs / (60 * 60 * 1000));
+          var sweepDeg = dialFraction * 360;
+          var needleDeg = ((remMs / (60 * 60 * 1000)) % 1) * 360;
+          if (remMs >= 60 * 60 * 1000 && remMs % (60 * 60 * 1000) === 0) {
+            needleDeg = 360;
+          }
+
+          var sectorVar =
+            levelClass === 'state-danger'
+              ? 'var(--timer-sector-danger)'
+              : levelClass === 'state-warn'
+              ? 'var(--timer-sector-warn)'
+              : 'var(--timer-sector)';
+
+          el.timerSweepMask.style.background =
+            'conic-gradient(from 0deg, ' + sectorVar + ' 0deg ' + sweepDeg.toFixed(2) + 'deg, transparent ' + sweepDeg.toFixed(2) + 'deg 360deg)';
+          el.timerNeedle.style.transform = 'rotate(' + needleDeg.toFixed(2) + 'deg)';
+          el.timerNeedle.classList.toggle('warn', levelClass === 'state-warn');
+
+          el.timerStatusLabel.textContent = statusText;
+          el.timerStatusLabel.className = 'timer-status-label ' + statusClass;
+
+          if (state.running) {
+            var endDt = new Date(state.targetEndTime);
+            el.timerEndClockText.textContent =
+              '종료 예정 ' + pad2(endDt.getHours()) + ':' + pad2(endDt.getMinutes()) + ':' + pad2(endDt.getSeconds());
+            el.btnStartPause.textContent = '일시정지 (Space)';
+          } else {
+            el.timerEndClockText.textContent = remSec > 60 * 60 ? '60분 초과 (잔여 시간 배지 확인)' : '시작 시 종료 시각 표시';
+            el.btnStartPause.textContent = state.finished ? '다시 시작 (Space)' : '시작 (Space)';
+          }
+        }
+
+        function tick() {
+          renderClock();
+          if (state.running) {
+            renderTimer();
+          }
+          requestAnimationFrame(tick);
+        }
+
+        // Event Listeners
+        document.querySelectorAll('[data-view-mode]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.viewMode = btn.getAttribute('data-view-mode');
+            applyViewAndFormats();
+            savePrefs();
+          });
+        });
+
+        document.querySelectorAll('[data-clock-format]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.clockFormat = btn.getAttribute('data-clock-format');
+            applyViewAndFormats();
+            savePrefs();
+          });
+        });
+
+        document.querySelectorAll('[data-timer-format]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.timerFormat = btn.getAttribute('data-timer-format');
+            applyViewAndFormats();
+            savePrefs();
+          });
+        });
+
+        el.btnClockHourMode.addEventListener('click', function () {
+          state.clock24h = !state.clock24h;
+          applyViewAndFormats();
+          renderClock();
+          savePrefs();
+        });
+
+        el.btnThemeToggle.addEventListener('click', function () {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          applyTheme();
+          savePrefs();
+        });
+
+        el.btnStartPause.addEventListener('click', function () {
+          if (state.running) {
+            pauseTimer();
+          } else {
+            startTimer();
+          }
+        });
+
+        el.btnResetTimer.addEventListener('click', resetTimer);
+
+        document.querySelectorAll('[data-adjust-min]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            adjustMinutes(Number(btn.getAttribute('data-adjust-min')));
+          });
+        });
+
+        el.btnDismissAlarm.addEventListener('click', function () {
+          state.finished = false;
+          el.alarmBanner.classList.remove('visible');
+          renderTimer();
+        });
+
+        el.customPresetForm.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var name = el.inputPresetName.value.trim();
+          var mins = Math.max(0, parseInt(el.inputPresetMinutes.value, 10) || 0);
+          var secs = Math.max(0, Math.min(59, parseInt(el.inputPresetSeconds.value, 10) || 0));
+          var total = mins * 60 + secs;
+          if (!name || total <= 0) return;
+
+          var id = 'custom-' + Date.now();
+          state.presets.push({ id: id, name: name, seconds: total, builtin: false });
+          el.inputPresetName.value = '';
+          selectPreset(id);
+        });
+
+        el.btnRestorePresets.addEventListener('click', function () {
+          state.presets = DEFAULT_PRESETS.slice();
+          selectPreset('exam-50');
+        });
+
+        el.chkAutoNext.checked = state.autoNext;
+        el.chkAutoNext.addEventListener('change', function () {
+          state.autoNext = el.chkAutoNext.checked;
+          savePrefs();
+        });
+
+        // Sizing Sliders
+        el.sliderClockScale.addEventListener('input', function () {
+          state.clockScale = Number(el.sliderClockScale.value);
+          applySizing();
+          savePrefs();
+        });
+
+        el.sliderTimerScale.addEventListener('input', function () {
+          state.timerScale = Number(el.sliderTimerScale.value);
+          applySizing();
+          savePrefs();
+        });
+
+        el.sliderSplitRatio.addEventListener('input', function () {
+          state.splitPercent = Number(el.sliderSplitRatio.value);
+          applySizing();
+          savePrefs();
+        });
+
+        el.btnResetSizes.addEventListener('click', function () {
+          state.clockScale = 100;
+          state.timerScale = 100;
+          state.splitPercent = 44;
+          applySizing();
+          savePrefs();
+        });
+
+        // Audio Settings
+        el.selectAlarmSound.value = state.alarmSound;
+        el.sliderVolume.value = String(state.volume);
+        el.valVolumeLabel.textContent = '볼륨 ' + state.volume + '%';
+
+        el.selectAlarmSound.addEventListener('change', function () {
+          state.alarmSound = el.selectAlarmSound.value;
+          savePrefs();
+        });
+
+        el.sliderVolume.addEventListener('input', function () {
+          state.volume = Number(el.sliderVolume.value);
+          el.valVolumeLabel.textContent = '볼륨 ' + state.volume + '%';
+          savePrefs();
+        });
+
+        el.btnTestSound.addEventListener('click', function () {
+          playAlarmSound(state.alarmSound === 'mute' ? 'chime' : state.alarmSound);
+        });
+
+        // Drag Resizer between Clock & Timer
+        (function setupResizer() {
+          var dragging = false;
+
+          function updateFromClientX(clientX) {
+            var rect = el.stageWorkspace.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            var pct = Math.round(((clientX - rect.left) / rect.width) * 100);
+            state.splitPercent = Math.max(25, Math.min(75, pct));
+            applySizing();
+          }
+
+          el.splitResizer.addEventListener('pointerdown', function (ev) {
+            dragging = true;
+            el.splitResizer.classList.add('dragging');
+            el.splitResizer.setPointerCapture(ev.pointerId);
+          });
+
+          el.splitResizer.addEventListener('pointermove', function (ev) {
+            if (!dragging) return;
+            updateFromClientX(ev.clientX);
+          });
+
+          function endDrag() {
+            if (!dragging) return;
+            dragging = false;
+            el.splitResizer.classList.remove('dragging');
+            savePrefs();
+          }
+
+          el.splitResizer.addEventListener('pointerup', endDrag);
+          el.splitResizer.addEventListener('pointercancel', endDrag);
+
+          el.splitResizer.addEventListener('keydown', function (ev) {
+            if (ev.key === 'ArrowLeft') {
+              state.splitPercent = Math.max(25, state.splitPercent - 2);
+              applySizing();
+              savePrefs();
+            } else if (ev.key === 'ArrowRight') {
+              state.splitPercent = Math.min(75, state.splitPercent + 2);
+              applySizing();
+              savePrefs();
+            }
+          });
+        })();
+
+        // Fullscreen & Focus Mode (with robust iframe fallback)
+        function enterFocusMode() {
+          el.body.classList.add('focus-mode');
+        }
+
+        function exitFocusMode() {
+          el.body.classList.remove('focus-mode');
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(function () {});
+          }
+        }
+
+        function toggleFullscreen() {
+          if (document.fullscreenElement) {
+            document.exitFullscreen().catch(function () {});
+            el.body.classList.remove('focus-mode');
+            return;
+          }
+
+          enterFocusMode();
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {
+              // In sandboxed iframes, browser blocks Fullscreen API; focus-mode fallback remains active.
+            });
+          }
+        }
+
+        el.btnFullscreen.addEventListener('click', toggleFullscreen);
+        el.btnFocusMode.addEventListener('click', enterFocusMode);
+        el.btnExitFocus.addEventListener('click', exitFocusMode);
+        el.btnToggleControlsInFocus.addEventListener('click', function () {
+          el.body.classList.remove('focus-mode');
+        });
+
+        document.addEventListener('fullscreenchange', function () {
+          if (!document.fullscreenElement) {
+            el.body.classList.remove('focus-mode');
+          }
+        });
+
+        // Keyboard shortcuts (ignore while typing in inputs)
+        document.addEventListener('keydown', function (ev) {
+          var tag = ev.target && ev.target.tagName;
+          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+          if (ev.code === 'Space') {
+            ev.preventDefault();
+            if (state.running) pauseTimer();
+            else startTimer();
+          } else if (ev.key === 'r' || ev.key === 'R') {
+            ev.preventDefault();
+            resetTimer();
+          } else if (ev.key === 'f' || ev.key === 'F') {
+            ev.preventDefault();
+            toggleFullscreen();
+          } else if (ev.key === 'Escape' && el.body.classList.contains('focus-mode')) {
+            exitFocusMode();
+          }
+        });
+
+        // Boot
+        applyTheme();
+        applyViewAndFormats();
+        applySizing();
+        renderPresets();
+        renderClock();
+        renderTimer();
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
