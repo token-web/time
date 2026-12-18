@@ -1423,7 +1423,8 @@
           remainingMs: 50 * 60 * 1000,
           running: false,
           targetEndTime: 0,
-          finished: false
+          finished: false,
+          spokenMilestones: {}
         };
 
         // Initialize timer duration from active preset
@@ -1593,6 +1594,73 @@
           }
         }
 
+        // Korean Voice Announcements (Web Speech API)
+        function speakAnnouncement(text) {
+          if (state.alarmSound === 'mute' || state.volume <= 0) return;
+          if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+          try {
+            var synth = window.speechSynthesis;
+            var utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ko-KR';
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+            utterance.volume = Math.max(0, Math.min(1, state.volume / 100));
+
+            var voices = synth.getVoices ? synth.getVoices() : [];
+            var koVoice = voices.find(function (v) {
+              return v.lang && v.lang.toLowerCase().indexOf('ko') === 0;
+            });
+            if (koVoice) {
+              utterance.voice = koVoice;
+            }
+
+            synth.speak(utterance);
+          } catch (e) {
+            // Ignore speech synthesis errors
+          }
+        }
+
+        function syncPassedMilestones(remMs) {
+          var elapsedSec = Math.max(0, Math.floor((state.totalSeconds * 1000 - remMs) / 1000));
+          var remSec = Math.ceil(remMs / 1000);
+          state.spokenMilestones = {
+            e10: elapsedSec >= 600,
+            e20: elapsedSec >= 1200,
+            e30: elapsedSec >= 1800,
+            r10: state.totalSeconds > 600 && remSec <= 600,
+            r5: state.totalSeconds > 300 && remSec <= 300
+          };
+        }
+
+        function checkVoiceMilestones(remMs) {
+          var elapsedSec = Math.max(0, Math.floor((state.totalSeconds * 1000 - remMs) / 1000));
+          var remSec = Math.ceil(remMs / 1000);
+          var spoken = state.spokenMilestones;
+
+          if (remSec <= 0) return;
+
+          if (elapsedSec >= 600 && !spoken.e10) {
+            spoken.e10 = true;
+            speakAnnouncement('10분 경과되었습니다.');
+          }
+          if (elapsedSec >= 1200 && !spoken.e20) {
+            spoken.e20 = true;
+            speakAnnouncement('20분 경과되었습니다.');
+          }
+          if (elapsedSec >= 1800 && !spoken.e30) {
+            spoken.e30 = true;
+            speakAnnouncement('30분 경과되었습니다.');
+          }
+          if (state.totalSeconds > 600 && remSec <= 600 && !spoken.r10) {
+            spoken.r10 = true;
+            speakAnnouncement('10분 남았습니다.');
+          }
+          if (state.totalSeconds > 300 && remSec <= 300 && !spoken.r5) {
+            spoken.r5 = true;
+            speakAnnouncement('5분 남았습니다.');
+          }
+        }
+
         // Theme & Photorealistic Asset Sync
         function applyTheme() {
           if (state.theme === 'dark') {
@@ -1713,6 +1781,7 @@
           state.finished = false;
           state.totalSeconds = found.seconds;
           state.remainingMs = found.seconds * 1000;
+          state.spokenMilestones = {};
           el.alarmBanner.classList.remove('visible');
           renderPresets();
           renderTimer();
@@ -1761,6 +1830,7 @@
           var sec = active ? active.seconds : state.totalSeconds;
           state.totalSeconds = sec;
           state.remainingMs = sec * 1000;
+          state.spokenMilestones = {};
           renderTimer();
         }
 
@@ -1782,6 +1852,7 @@
             state.remainingMs = nextMs;
             state.totalSeconds = Math.max(Math.ceil(nextMs / 1000), 60);
           }
+          syncPassedMilestones(state.remainingMs);
           renderTimer();
         }
 
@@ -1855,6 +1926,10 @@
           if (state.running && remMs <= 0) {
             handleTimerComplete();
             return;
+          }
+
+          if (state.running) {
+            checkVoiceMilestones(remMs);
           }
 
           var remSec = Math.ceil(remMs / 1000);
