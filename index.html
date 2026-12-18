@@ -290,7 +290,8 @@
       }
 
       body.focus-mode .topbar,
-      body.focus-mode .dock-panel {
+      body.focus-mode .dock-panel,
+      body.focus-mode .app-footer {
         display: none;
       }
 
@@ -1070,6 +1071,15 @@
         display: none !important;
       }
 
+      .app-footer {
+        text-align: center;
+        padding: 4px 12px 2px;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        letter-spacing: -0.01em;
+      }
+
       /* Responsive Adjustments */
       @media (max-width: 1024px) {
         .stage-workspace {
@@ -1440,6 +1450,10 @@
           </div>
         </div>
       </section>
+
+      <footer class="app-footer">
+        제작 · 대림대 정한열교수(AiInsightLab)
+      </footer>
     </div>
 
     <script>
